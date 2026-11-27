@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { profileStorageKey, readProfile } from "./profileData.js";
 
 const links = [
   ["Home", "home"],
@@ -13,113 +14,12 @@ const links = [
   ["Contact", "contact"],
 ];
 
-const certificates = [
-  {
-    title: "Server-side Programming with Node.js for Beginners",
-    organization: "Infosys Springboard",
-    date: "November 21, 2026",
-    image: null,
-    pdf: "/certificates/server-side-programming-nodejs.pdf",
-  },
-  {
-    title: "Learning MongoDB",
-    organization: "Infosys Springboard",
-    date: "November 22, 2026",
-    image: null,
-    pdf: "/certificates/learning-mongodb.pdf",
-  },
-  {
-    title: "Certificate of Excellence",
-    organization: "Fyinity Innovations",
-    date: "September 2026",
-    image: null,
-  },
-];
-
 const fellowshipLetter = {
   title: "Aarohan AI Fellowship Welcome Letter",
   organization: "Fyinity Innovations LLP",
   date: "2026",
   image: null,
 };
-
-const achievementBadgeImage = null;
-const resumeFile = null;
-
-const projects = [
-  {
-    number: "01",
-    title: "ECE Career Hub",
-    description:
-      "Career guidance for ECE students, with career paths, skills, roadmaps, and preparation resources.",
-    category: "Career platform",
-    demoUrl: "https://ece-career-hub-frontend.onrender.com",
-    githubUrl: "https://github.com/gujjeliprathyaksha/ece-career-hub",
-    image: "/projects/ece-career-hub.png",
-    style: "career",
-    visual: "ECE",
-  },
-  {
-    number: "02",
-    title: "AI Career Co-Pilot",
-    description:
-      "An AI career companion for career planning, resume improvement, interview practice, and professional growth.",
-    category: "AI · Career",
-    demoUrl: "https://ai-career-co-piolet.onrender.com",
-    githubUrl: "https://github.com/gujjeliprathyaksha/AI-career-co-pilolet",
-    image: "/projects/ai-career-co-pilot.png",
-    style: "copilot",
-    visual: "AI",
-  },
-  {
-    number: "03",
-    title: "Habit Tracker",
-    description:
-      "A MERN habit tracker with a dashboard for keeping track of habits and daily progress.",
-    category: "Productivity",
-    githubUrl: "https://github.com/gujjeliprathyaksha/HABIT----TRACKER",
-    style: "habit",
-    visual: "01—30",
-  },
-  {
-    number: "04",
-    title: "Mini E-Commerce",
-    description:
-      "A mini e-commerce storefront built as a MERN project.",
-    category: "Web application",
-    demoUrl: "https://mini-ecomerce-1-pdjt.onrender.com",
-    githubUrl: "https://github.com/gujjeliprathyaksha/mini-ecomerce",
-    image: "/projects/mini-e-commerce.png",
-    style: "commerce",
-    visual: "SHOP",
-  },
-  {
-    number: "05",
-    title: "Home Automation System",
-    description: "A home automation system using NodeMCU.",
-    category: "IoT · Hardware",
-    githubUrl: "https://github.com/gujjeliprathyaksha",
-    githubLabel: "GitHub profile",
-    style: "automation",
-    visual: "HOME / ON",
-  },
-];
-
-const skills = [
-  { name: "MongoDB", group: "MERN stack" },
-  { name: "Express.js", group: "MERN stack" },
-  { name: "React", group: "MERN stack" },
-  { name: "Node.js", group: "MERN stack" },
-  { name: "JavaScript", group: "Language" },
-  { name: "AI Integration", group: "Professional focus" },
-  { name: "HTML & CSS", group: "Frontend" },
-  { name: "Electronic Components", group: "Basic knowledge" },
-  { name: "Digital Electronics", group: "Basic knowledge" },
-  { name: "PCB Design", group: "Area of interest" },
-  { name: "Embedded Systems", group: "Area of interest" },
-  { name: "Hardware Engineering", group: "Area of interest" },
-  { name: "NodeMCU", group: "Project experience" },
-];
 
 function ArrowIcon({ diagonal = false }) {
   return (
@@ -159,11 +59,100 @@ function BrandMark() {
   );
 }
 
+function getInitials(name) {
+  return name
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0].toUpperCase())
+    .join("");
+}
+
 function App() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [selectedDocument, setSelectedDocument] = useState(null);
+  const [failedProjectImages, setFailedProjectImages] = useState({});
+  const [profile, setProfile] = useState(() => readProfile().profile);
+  const [activeSection, setActiveSection] = useState("home");
+  const [typedTitle, setTypedTitle] = useState(profile.professionalTitle);
+  const nameParts = profile.fullName.trim().split(/\s+/);
+  const firstName = nameParts.shift() || profile.fullName;
+  const lastName = nameParts.join(" ");
+  const shortAbout = profile.aboutDescription.trim().match(/^[\s\S]*?[.!?](?:\s|$)/)?.[0].trim()
+    || profile.aboutDescription;
 
   const closeMenu = () => setMenuOpen(false);
+
+  useEffect(() => {
+    const syncProfile = (event) => {
+      if (event.key === null || event.key === profileStorageKey) {
+        setProfile(readProfile().profile);
+      }
+    };
+    window.addEventListener("storage", syncProfile);
+    return () => window.removeEventListener("storage", syncProfile);
+  }, []);
+
+  useEffect(() => {
+    document.title = `${profile.fullName} — Developer Portfolio`;
+    document.documentElement.dataset.animations = profile.settings.animationsEnabled ? "on" : "off";
+  }, [profile.fullName, profile.settings.animationsEnabled]);
+
+  useEffect(() => {
+    const title = profile.professionalTitle;
+    if (!profile.settings.animationsEnabled || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setTypedTitle(title);
+      return undefined;
+    }
+
+    let position = 0;
+    setTypedTitle("");
+    const timer = window.setInterval(() => {
+      position += 1;
+      setTypedTitle(title.slice(0, position));
+      if (position >= title.length) window.clearInterval(timer);
+    }, 34);
+    return () => window.clearInterval(timer);
+  }, [profile.professionalTitle, profile.settings.animationsEnabled]);
+
+  useEffect(() => {
+    if (!("IntersectionObserver" in window)) return undefined;
+    const sections = [...document.querySelectorAll("main > section")];
+    const shouldReveal = profile.settings.animationsEnabled
+      && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const revealObserver = shouldReveal
+      ? new IntersectionObserver((entries, observer) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("is-visible");
+            observer.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.08 })
+      : null;
+
+    const activeObserver = new IntersectionObserver((entries) => {
+      const visibleSection = entries
+        .filter((entry) => entry.isIntersecting)
+        .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+      if (visibleSection) setActiveSection(visibleSection.target.id);
+    }, { rootMargin: "-25% 0px -60% 0px", threshold: [0, 0.25, 0.5] });
+
+    sections.forEach((section) => {
+      if (revealObserver) {
+        section.classList.add("scroll-reveal");
+        revealObserver.observe(section);
+      }
+      if (section.id) activeObserver.observe(section);
+    });
+
+    return () => {
+      revealObserver?.disconnect();
+      activeObserver.disconnect();
+      sections.forEach((section) => section.classList.remove("scroll-reveal", "is-visible"));
+    };
+  }, [profile.settings.animationsEnabled]);
 
   useEffect(() => {
     if (!selectedDocument) return undefined;
@@ -203,7 +192,7 @@ function App() {
                 href={`#${target}`}
                 key={target}
                 onClick={closeMenu}
-                className={target === "home" ? "nav-link nav-link--active" : "nav-link"}
+                className={`nav-link${activeSection === target ? " nav-link--active" : ""}`}
               >
                 {label}
               </a>
@@ -216,21 +205,21 @@ function App() {
       </header>
 
       <main>
-        <section className="hero section-shell" id="home">
+        <section className={`hero section-shell${profile.settings.animationsEnabled ? "" : " motion-disabled"}`} id="home">
           <div className="hero-glow hero-glow--cyan" />
           <div className="hero-glow hero-glow--violet" />
+          <div className="hero-particles" aria-hidden="true">
+            {Array.from({ length: 12 }, (_, index) => <span className="hero-particle" key={index} />)}
+          </div>
           <div className="container hero-grid">
-            <div className="hero-copy">
+            <div className="hero-copy hero-copy--reveal">
               <div className="eyebrow"><span className="status-dot" /> OPEN TO OPPORTUNITIES</div>
               <p className="hero-pretitle">Hello, I&apos;m</p>
-              <h1>Gujjeli<br /><span>Prathyaksha</span><i>.</i></h1>
-              <p className="hero-role">
-                Building thoughtful digital experiences with <span>MERN</span> &amp; <span>AI</span>.
+              <h1>{firstName}<br /><span>{lastName}</span><i>.</i></h1>
+              <p className="hero-role" aria-label={profile.professionalTitle}>
+                <span className="typed-title" aria-hidden="true">{typedTitle}</span><span className="typing-caret" aria-hidden="true" />
               </p>
-              <p className="hero-description">
-                An ECE undergraduate exploring the intersection of full-stack development,
-                artificial intelligence, and ideas that make a difference.
-              </p>
+              <p className="hero-description">{shortAbout}</p>
               <div className="hero-actions">
                 <a className="button button--primary" href="#projects">
                   Explore projects <ArrowIcon />
@@ -239,26 +228,32 @@ function App() {
                   Get to know me <span className="button-plus">↗</span>
                 </a>
               </div>
-              <div className="hero-socials">
-                <span className="social-label">FIND ME ON</span>
-                <a href="https://github.com/gujjeliprathyaksha" target="_blank" rel="noreferrer">
-                  GitHub <ArrowIcon diagonal />
+              <div className="hero-socials" aria-label="Social profiles">
+                <a className="profile-social-button" href={profile.socialLinks.github} target="_blank" rel="noreferrer" aria-label="GitHub profile">
+                  <GitHubIcon />
+                  <span>GitHub</span>
+                  <ArrowIcon diagonal />
                 </a>
-                <span className="social-divider" />
-                <a href="https://www.linkedin.com/in/gujjeli-prathyaksha-954a46355/" target="_blank" rel="noreferrer">
-                  LinkedIn <ArrowIcon diagonal />
+                <a className="profile-social-button" href={profile.socialLinks.linkedin} target="_blank" rel="noreferrer" aria-label="LinkedIn profile">
+                  <LinkedInIcon />
+                  <span>LinkedIn</span>
+                  <ArrowIcon diagonal />
                 </a>
               </div>
             </div>
-            <div className="hero-portrait-wrap" aria-label="Initials profile placeholder">
+            <div className="hero-portrait-wrap" aria-label="Profile photo or initials placeholder">
               <div className="portrait-orbit portrait-orbit--one" />
               <div className="portrait-orbit portrait-orbit--two" />
-              <div className="portrait-card">
-                <div className="portrait-topline"><span>PORTFOLIO / 2026</span><span>01 — 05</span></div>
-                <div className="portrait-initials">G<span>P</span></div>
+              <div className={`portrait-card${profile.profileImage ? " portrait-card--photo" : ""}`}>
+                <div className="portrait-topline"><span>PROFILE / 01</span><span>ECE · MERN</span></div>
+                {profile.profileImage ? (
+                  <img className="portrait-photo" src={profile.profileImage} alt={profile.fullName} />
+                ) : (
+                  <div className="portrait-initials">{getInitials(profile.fullName)}</div>
+                )}
                 <div className="portrait-caption">
                   <span className="portrait-caption-line" />
-                  <span>Curious by nature.<br />Building with purpose.</span>
+                  <span>{profile.fullName}<br />MERN STACK · AI INTEGRATION</span>
                 </div>
                 <span className="portrait-cross portrait-cross--one">+</span>
                 <span className="portrait-cross portrait-cross--two">+</span>
@@ -285,29 +280,26 @@ function App() {
                   <span className="section-kicker">MY STORY</span>
                   <span className="about-card-symbol" aria-hidden="true">✳</span>
                 </div>
-                <p className="about-bio">
-                  Motivated Electronics and Communication Engineering (ECE) student with a
-                  strong interest in hardware engineering, electronic circuits, PCB design,
-                  and embedded systems. I have basic knowledge of electronic components and
-                  digital electronics, and a willingness to learn new technologies and develop
-                  practical engineering skills. I&apos;m seeking an opportunity to apply my
-                  technical knowledge and contribute to innovative hardware solutions.
-                </p>
+                <p className="about-bio">{profile.aboutDescription}</p>
                 <a className="text-link" href="#projects">Explore my projects <ArrowIcon /></a>
               </article>
               <aside className="profile-card" aria-label="Profile details">
                 <div className="profile-card-header">
-                  <div className="profile-avatar" aria-hidden="true">GP</div>
+                  <div className="profile-avatar" aria-hidden="true">
+                    {profile.profileImage ? (
+                      <img src={profile.profileImage} alt="" />
+                    ) : getInitials(profile.fullName)}
+                  </div>
                   <div>
                     <span className="profile-eyebrow">PROFILE / 01</span>
-                    <h3>Gujjeli Prathyaksha</h3>
-                    <p className="profile-username">@gujjeliprathyaksha</p>
+                    <h3>{profile.fullName}</h3>
+                    <p className="profile-username">{profile.username}</p>
                   </div>
                 </div>
                 <div className="profile-facts">
                   <div className="profile-fact">
                     <span>PROFESSIONAL FOCUS</span>
-                    <strong>MERN Stack Development<br />&amp; AI Integration</strong>
+                    <strong>{profile.professionalTitle}</strong>
                   </div>
                   <div className="profile-fact">
                     <span>FELLOWSHIP</span>
@@ -337,7 +329,7 @@ function App() {
               <p className="heading-aside">MERN and AI focus, alongside<br />electronics foundations and interests.</p>
             </div>
             <div className="skills-grid">
-              {skills.map((skill, index) => (
+              {profile.skills.map((skill, index) => (
                 <div className="skill-card" key={skill.name}>
                   <span className="skill-index">{String(index + 1).padStart(2, "0")}</span>
                   <div className="skill-card-bottom">
@@ -361,45 +353,65 @@ function App() {
               <p className="heading-aside">A collection of experiments,<br />learning, and things made real.</p>
             </div>
             <div className="projects-grid">
-              {projects.map((project) => (
-                <article className="project-card" key={project.number}>
-                  <div className={`project-visual project-visual--${project.style}${project.image ? " project-visual--image" : ""}`}>
-                    {project.image ? (
-                      <img
-                        className="project-preview-image"
-                        src={project.image}
-                        alt={`${project.title} live preview`}
-                        loading="lazy"
-                        decoding="async"
-                      />
-                    ) : (
-                      <>
-                        <div className="project-visual-grid" />
-                        <span className="project-visual-label">{project.visual}</span>
-                      </>
-                    )}
-                    <span className="project-visual-index">{project.number} / 05</span>
-                    <span className="project-visual-mark" aria-hidden="true">↗</span>
-                  </div>
-                  <div className="project-content">
-                    <div className="project-meta"><span>{project.category}</span><span>{project.number}</span></div>
-                    <h3>{project.title}</h3>
-                    <p>{project.description}</p>
-                    <div className="project-actions">
-                      {project.demoUrl ? (
-                        <a className="project-action project-action--primary" href={project.demoUrl} target="_blank" rel="noreferrer">
-                          Live Demo <ArrowIcon diagonal />
-                        </a>
+              {profile.projects.map((project) => {
+                const previewImage = project.image && !failedProjectImages[project.image]
+                  ? project.image
+                  : "";
+                return (
+                  <article className="project-card" key={project.number}>
+                    <div className={`project-visual project-visual--${project.style}${previewImage ? " project-visual--image" : ""}`}>
+                      {previewImage ? (
+                        <img
+                          className="project-preview-image"
+                          src={previewImage}
+                          alt={`Screenshot preview of ${project.title}`}
+                          loading="lazy"
+                          decoding="async"
+                          onError={() => setFailedProjectImages((current) => ({ ...current, [previewImage]: true }))}
+                        />
                       ) : (
-                        <span className="project-action project-action--unavailable">No live demo</span>
+                        <>
+                          <div className="project-visual-grid" />
+                          <span className="project-visual-label">{project.visual}</span>
+                        </>
                       )}
-                      <a className="project-action project-action--github" href={project.githubUrl} target="_blank" rel="noreferrer">
-                        <GitHubIcon /> {project.githubLabel ?? "GitHub"}
-                      </a>
+                      <span className="project-visual-index">{project.number} / 05</span>
+                      <span className="project-visual-mark" aria-hidden="true">↗</span>
                     </div>
-                  </div>
-                </article>
-              ))}
+                    <div className="project-content">
+                      <div className="project-meta"><span>{project.category}</span><span>{project.number}</span></div>
+                      <h3>{project.title}</h3>
+                      <p>{project.description}</p>
+                      <div className="project-actions">
+                        {project.demoUrl ? (
+                          <a
+                            className="project-action project-action--primary"
+                            href={project.demoUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            aria-label={`Open ${project.title} live demo in a new tab`}
+                          >
+                            Live Demo <ArrowIcon diagonal />
+                          </a>
+                        ) : (
+                          <span className="project-action project-action--unavailable">No live demo</span>
+                        )}
+                        {project.githubUrl && (
+                          <a
+                            className="project-action project-action--github"
+                            href={project.githubUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            aria-label={`Open ${project.title} ${project.githubLabel ?? "GitHub repository"} in a new tab`}
+                          >
+                            <GitHubIcon /> {project.githubLabel ?? "GitHub"}
+                          </a>
+                        )}
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
             </div>
           </div>
         </section>
@@ -411,22 +423,24 @@ function App() {
               <h2>Built on a foundation<br /><span className="text-gradient">of learning.</span></h2>
             </div>
             <div className="education-timeline">
-              <article className="education-entry">
-                <div className="education-date">DEC 2021<br /><span>— DEC 2025</span></div>
-                <div className="education-axis"><span /></div>
-                <div className="education-card">
-                  <div className="education-card-top">
-                    <span className="education-type">B.TECH / ECE</span>
-                    <span className="education-score">CGPA <strong>7.34</strong></span>
+              {profile.education.map((education, index) => (
+                <article className="education-entry" key={`${education.institution}-${index}`}>
+                  <div className="education-date">{education.duration}</div>
+                  <div className="education-axis"><span /></div>
+                  <div className="education-card">
+                    <div className="education-card-top">
+                      <span className="education-type">{education.degree}</span>
+                      <span className="education-score">CGPA <strong>{education.cgpa}</strong></span>
+                    </div>
+                    <h3>{education.institution}</h3>
+                    <p className="education-group">{education.institutionGroup}</p>
+                    <div className="education-meta">
+                      <span>{education.university}</span>
+                      <span>{education.degree}</span>
+                    </div>
                   </div>
-                  <h3>SIVA SIMHADHRI ENGINEERING COLLEGE</h3>
-                  <p className="education-group">Simhadri Educational Group of Institutions</p>
-                  <div className="education-meta">
-                    <span>JNTUGV</span>
-                    <span>Electronics and Communication Engineering</span>
-                  </div>
-                </div>
-              </article>
+                </article>
+              ))}
               <article className="education-entry">
                 <div className="education-date">2026</div>
                 <div className="education-axis"><span /></div>
@@ -507,25 +521,27 @@ function App() {
               <p className="section-kicker">06 / ACHIEVEMENTS</p>
               <h2>Recognition for <span className="text-gradient">the work.</span></h2>
             </div>
-            <article className="achievement-card">
-              <div className="achievement-date-mark">
-                <span>MONTH</span>
-                <strong>09</strong>
-                <span>2026</span>
-              </div>
-              <div className="achievement-copy">
-                <p className="achievement-eyebrow">TOP PERFORMER / SEPTEMBER 2026</p>
-                <h3>Top Performer of the Month</h3>
-                <p>Fyinity Innovations LLP</p>
-              </div>
-              <div className="achievement-badge-slot">
-                {achievementBadgeImage ? (
-                  <img src={achievementBadgeImage} alt="Top Performer of the Month badge" />
-                ) : (
-                  <span>ORIGINAL BADGE IMAGE<br />REQUIRED</span>
-                )}
-              </div>
-            </article>
+            {profile.achievements.map((achievement) => (
+              <article className="achievement-card" key={`${achievement.title}-${achievement.date}`}>
+                <div className="achievement-date-mark">
+                  <span>DATE</span>
+                  <strong>{achievement.date.slice(0, 3).toUpperCase()}</strong>
+                  <span>{achievement.date.slice(-4)}</span>
+                </div>
+                <div className="achievement-copy">
+                  <p className="achievement-eyebrow">{achievement.title.toUpperCase()} / {achievement.date.toUpperCase()}</p>
+                  <h3>{achievement.title}</h3>
+                  <p>{achievement.organization}</p>
+                </div>
+                <div className="achievement-badge-slot">
+                  {achievement.image ? (
+                    <img src={achievement.image} alt={`${achievement.title} badge`} />
+                  ) : (
+                    <span>ORIGINAL BADGE IMAGE<br />REQUIRED</span>
+                  )}
+                </div>
+              </article>
+            ))}
           </div>
         </section>
 
@@ -539,7 +555,7 @@ function App() {
               <p className="heading-aside">Original certificates and documents<br />from my learning journey.</p>
             </div>
             <div className="certificates-grid">
-              {certificates.map((certificate, index) => (
+              {profile.certificates.map((certificate, index) => (
                 <article className="certificate-card" key={certificate.title}>
                   <div className="certificate-preview">
                     {certificate.image ? (
@@ -630,10 +646,10 @@ function App() {
                 </p>
               </div>
               <div className="resume-file-area">
-                {resumeFile ? (
-                  <a className="resume-download" href={resumeFile} download>
+                {profile.resume.file ? (
+                  <a className="resume-download" href={profile.resume.file} download={profile.resume.name || "Resume"}>
                     <span className="resume-file-icon" aria-hidden="true">PDF</span>
-                    <span><strong>Download Resume</strong><small>PDF document</small></span>
+                    <span><strong>Download {profile.resume.name || "Resume"}</strong><small>PDF document</small></span>
                     <span className="resume-download-arrow" aria-hidden="true">↓</span>
                   </a>
                 ) : (
@@ -661,12 +677,12 @@ function App() {
                 <p>For professional conversations, collaborations, and opportunities.</p>
               </div>
               <div className="contact-socials" aria-label="Social profiles">
-                <a className="contact-social-card" href="https://github.com/gujjeliprathyaksha" target="_blank" rel="noreferrer">
+                <a className="contact-social-card" href={profile.socialLinks.github} target="_blank" rel="noreferrer">
                   <span className="contact-social-icon"><GitHubIcon /></span>
                   <span className="contact-social-copy"><strong>GitHub</strong><small>@gujjeliprathyaksha</small></span>
                   <ArrowIcon diagonal />
                 </a>
-                <a className="contact-social-card" href="https://www.linkedin.com/in/gujjeli-prathyaksha-954a46355/" target="_blank" rel="noreferrer">
+                <a className="contact-social-card" href={profile.socialLinks.linkedin} target="_blank" rel="noreferrer">
                   <span className="contact-social-icon"><LinkedInIcon /></span>
                   <span className="contact-social-copy"><strong>LinkedIn</strong><small>Gujjeli Prathyaksha</small></span>
                   <ArrowIcon diagonal />
@@ -681,7 +697,7 @@ function App() {
         <div className="container footer-layout">
           <div className="footer-main">
             <div className="footer-identity">
-              <a className="footer-name" href="#home">Gujjeli Prathyaksha</a>
+              <a className="footer-name" href="#home">{profile.fullName}</a>
               <span>Developer portfolio</span>
             </div>
             <nav className="footer-navigation" aria-label="Footer navigation">
@@ -690,17 +706,17 @@ function App() {
               ))}
             </nav>
             <div className="footer-socials">
-              <a href="https://github.com/gujjeliprathyaksha" target="_blank" rel="noreferrer" aria-label="GitHub profile">
+              <a href={profile.socialLinks.github} target="_blank" rel="noreferrer" aria-label="GitHub profile">
                 <GitHubIcon />
               </a>
-              <a href="https://www.linkedin.com/in/gujjeli-prathyaksha-954a46355/" target="_blank" rel="noreferrer" aria-label="LinkedIn profile">
+              <a href={profile.socialLinks.linkedin} target="_blank" rel="noreferrer" aria-label="LinkedIn profile">
                 <LinkedInIcon />
               </a>
               <a className="footer-back-top" href="#home">Back to top <span aria-hidden="true">↑</span></a>
             </div>
           </div>
           <div className="footer-bottom">
-            <span>© {new Date().getFullYear()} Gujjeli Prathyaksha. All rights reserved.</span>
+            <span>© {new Date().getFullYear()} {profile.fullName}. All rights reserved.</span>
             <span>DESIGNED &amp; BUILT WITH CURIOSITY</span>
           </div>
         </div>
