@@ -246,8 +246,8 @@ function AdminEditor() {
             <ImageField
               label="Profile image"
               value={profile.profileImage}
-              onFile={(event) => handleUpload(event, (image) => update({ profileImage: image }))}
-              onClear={() => update({ profileImage: "" })}
+              onFile={(event) => handleUpload(event, (image) => update({ profileImage: image, profileImageRemoved: false }))}
+              onClear={() => update({ profileImage: "", profileImageRemoved: true })}
               help="Image files are limited to 512 KB and stored in this browser."
             />
           </div>
@@ -435,8 +435,8 @@ function AdminEditor() {
               <ImageField
                 label="Profile photo"
                 value={profile.profileImage}
-                onFile={(event) => handleUpload(event, (image) => update({ profileImage: image }))}
-                onClear={() => update({ profileImage: "" })}
+                onFile={(event) => handleUpload(event, (image) => update({ profileImage: image, profileImageRemoved: false }))}
+                onClear={() => update({ profileImage: "", profileImageRemoved: true })}
                 help="Image files are limited to 512 KB."
               />
             </div>

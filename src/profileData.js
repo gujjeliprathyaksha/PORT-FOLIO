@@ -6,7 +6,8 @@ export const defaultProfile = {
   fullName: "Gujjeli Prathyaksha",
   username: "@gujjeliprathyaksha",
   professionalTitle: "MERN Stack Developer | AI Integration Enthusiast",
-  profileImage: "",
+  profileImage: "/profile-photo.webp",
+  profileImageRemoved: false,
   aboutDescription:
     "Motivated Electronics and Communication Engineering (ECE) student with a strong interest in hardware engineering, electronic circuits, PCB design, and embedded systems. I have basic knowledge of electronic components and digital electronics, and a willingness to learn new technologies and develop practical engineering skills. I'm seeking an opportunity to apply my technical knowledge and contribute to innovative hardware solutions.",
   education: [
@@ -147,6 +148,7 @@ function mergeItems(value, defaults) {
 
 export function normalizeProfile(value) {
   const saved = value && typeof value === "object" && !Array.isArray(value) ? value : {};
+  const profileImageRemoved = saved.profileImageRemoved === true;
   const certificates = mergeItems(saved.certificates, defaultProfile.certificates).map((certificate) =>
     certificate.title === "Certificate of Excellence" && !certificate.image
       ? { ...certificate, image: certificateOfExcellenceImage }
@@ -156,6 +158,12 @@ export function normalizeProfile(value) {
   return {
     ...clone(defaultProfile),
     ...saved,
+    profileImage: profileImageRemoved
+      ? ""
+      : typeof saved.profileImage === "string" && saved.profileImage
+        ? saved.profileImage
+        : defaultProfile.profileImage,
+    profileImageRemoved,
     professionalTitle: saved.professionalTitle === previousDefaultTitle
       ? defaultProfile.professionalTitle
       : saved.professionalTitle ?? defaultProfile.professionalTitle,
